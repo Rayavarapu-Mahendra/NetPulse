@@ -1,6 +1,6 @@
 # NetPulse
 
-NetPulse is a small, in-memory device-monitoring API. It does not ping devices or persist data; devices and alerts disappear when the process restarts.
+NetPulse is a FastAPI device-monitoring API that supports isolated in-memory storage or persistent MySQL storage. In-memory data resets on restart; MySQL data persists after migrations.
 
 ## Run
 
@@ -37,4 +37,24 @@ Expect 201. Use `PATCH /devices/{device_id}/status` with `RTR-101` and `{"status
 python -m pytest -q
 ```
 
-The routes validate HTTP input and translate service errors into HTTP responses. The service enforces device rules and detects online-to-offline transitions. The repository owns device and alert storage; the event creates the UTC-stamped offline alert through the repository. These modules form one deployable modular monolith, not separate services. A future database repository can implement the same methods and be injected into `DeviceService`, leaving its business rules unchanged.
+The routes validate HTTP input and translate service errors into HTTP responses. The service enforces device rules and detects online-to-offline transitions. The repository owns device and alert storage; the event creates the UTC-stamped offline alert through the repository. These modules form one deployable modular monolith, not separate services.
+
+## MySQL and Alembic
+
+Copy `.env.example` to `.env`, provide MySQL credentials, create `netpulse_db`, and set `NETPULSE_STORAGE=mysql`. Install dependencies and apply migrations:
+
+```bash
+python -m pip install -r requirements.txt
+alembic upgrade head
+alembic current
+```
+
+The included initial migration creates `devices` and `alerts`; `0002_add_device_location.py` demonstrates schema evolution. Apply or reverse the evolution with:
+
+```bash
+alembic upgrade head
+alembic downgrade -1
+alembic upgrade head
+```
+
+The migration environment reads `DATABASE_URL` from `.env` and discovers ORM metadata from `app/db/models.py`. `MySqlDeviceRepository` implements the same repository methods as the in-memory repository, so `DeviceService` and event behavior remain unchanged.

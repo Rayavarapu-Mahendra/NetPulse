@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
+from app.config import NETPULSE_STORAGE
+from app.db.session import get_db
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
 from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.mysql_device_repository import MySqlDeviceRepository
 from app.services.device_service import (
     DeviceAlreadyExistsError,
     DeviceNotFoundError,
@@ -9,12 +13,14 @@ from app.services.device_service import (
 )
 
 router = APIRouter()
-repository = InMemoryDeviceRepository()
-service = DeviceService(repository)
+memory_repository = InMemoryDeviceRepository()
+memory_service = DeviceService(memory_repository)
 
 
-def get_device_service() -> DeviceService:
-    return service
+def get_device_service(db: Session = Depends(get_db)) -> DeviceService:
+    if NETPULSE_STORAGE == "mysql":
+        return DeviceService(MySqlDeviceRepository(db))
+    return memory_service
 
 
 @router.post(
