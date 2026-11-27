@@ -14,3 +14,7 @@ DATABASE_URL = os.getenv(
     f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASSWORD}@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DB}",
 )
 NETPULSE_STORAGE = os.getenv("NETPULSE_STORAGE", "memory").lower()
+MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+MONGODB_DB_NAME = os.getenv("MONGODB_DB_NAME", "netpulse_db")
+DEVICES_COLLECTION = os.getenv("DEVICES_COLLECTION", "devices")
+ALERTS_COLLECTION = os.getenv("ALERTS_COLLECTION", "alerts")

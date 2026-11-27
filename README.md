@@ -1,6 +1,6 @@
 # NetPulse
 
-NetPulse is a FastAPI device-monitoring API that supports isolated in-memory storage or persistent MySQL storage. In-memory data resets on restart; MySQL data persists after migrations.
+NetPulse is a FastAPI device-monitoring API that supports isolated in-memory storage, MySQL, or MongoDB. In-memory data resets on restart; database-backed data persists across restarts.
 
 ## Run
 
@@ -58,3 +58,15 @@ alembic upgrade head
 ```
 
 The migration environment reads `DATABASE_URL` from `.env` and discovers ORM metadata from `app/db/models.py`. `MySqlDeviceRepository` implements the same repository methods as the in-memory repository, so `DeviceService` and event behavior remain unchanged.
+
+## MongoDB
+
+Set `NETPULSE_STORAGE=mongodb` in `.env` and configure `MONGODB_URI`, `MONGODB_DB_NAME`, `DEVICES_COLLECTION`, and `ALERTS_COLLECTION`. On startup, NetPulse creates the collections and idempotently ensures a unique `device_id` index for devices plus `device_id` and `timestamp` lookup indexes for alerts. The MongoDB client is closed during application shutdown.
+
+Verify the collections and unique device index with:
+
+```bash
+python -c "from app.config import DEVICES_COLLECTION; from app.db.mongo import get_mongo_db; from app.db.collections import ensure_indexes; db = get_mongo_db(); ensure_indexes(db); print(db.list_collection_names(), db[DEVICES_COLLECTION].index_information())"
+```
+
+`MongoDeviceRepository` implements the same repository contract as the in-memory and MySQL repositories. Device documents missing the optional `location` field remain readable as `location: null`.

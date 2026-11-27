@@ -3,8 +3,10 @@ from sqlalchemy.orm import Session
 
 from app.config import NETPULSE_STORAGE
 from app.db.session import get_db
+from app.db.mongo import get_mongo_db
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
 from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.mongo_device_repository import MongoDeviceRepository
 from app.repositories.mysql_device_repository import MySqlDeviceRepository
 from app.services.device_service import (
     DeviceAlreadyExistsError,
@@ -20,6 +22,8 @@ memory_service = DeviceService(memory_repository)
 def get_device_service(db: Session = Depends(get_db)) -> DeviceService:
     if NETPULSE_STORAGE == "mysql":
         return DeviceService(MySqlDeviceRepository(db))
+    if NETPULSE_STORAGE in {"mongo", "mongodb"}:
+        return DeviceService(MongoDeviceRepository(get_mongo_db()))
     return memory_service
 
 

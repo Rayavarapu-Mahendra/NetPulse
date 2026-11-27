@@ -23,6 +23,7 @@ class DeviceCreate(BaseModel):
     device_type: Literal["router", "switch", "server"]
     ip_address: IPv4Address
     status: Literal["online", "offline"] = "online"
+    location: str | None = None
 
 
 class DeviceResponse(DeviceCreate):

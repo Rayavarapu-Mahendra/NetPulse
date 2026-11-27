@@ -1,6 +1,22 @@
-from typing import Literal
+from typing import Literal, Protocol
 
 from app.models import AlertResponse, DeviceCreate, DeviceResponse
+
+
+class DeviceRepository(Protocol):
+    def add_device(self, device: DeviceCreate) -> DeviceResponse: ...
+
+    def list_devices(self) -> list[DeviceResponse]: ...
+
+    def get_device(self, device_id: str) -> DeviceResponse | None: ...
+
+    def update_status(
+        self, device_id: str, status: Literal["online", "offline"]
+    ) -> DeviceResponse: ...
+
+    def save_alert(self, alert: AlertResponse) -> None: ...
+
+    def list_alerts(self) -> list[AlertResponse]: ...
 
 
 class InMemoryDeviceRepository:

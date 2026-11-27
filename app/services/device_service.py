@@ -4,7 +4,7 @@ from typing import Literal
 
 from app.events import create_offline_alert
 from app.models import AlertResponse, DeviceCreate, DeviceResponse
-from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.device_repository import DeviceRepository
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -16,7 +16,7 @@ class DeviceNotFoundError(Exception):
 
 
 class DeviceService:
-    def __init__(self, repository: InMemoryDeviceRepository) -> None:
+    def __init__(self, repository: DeviceRepository) -> None:
         self.repository = repository
 
     def register(self, device: DeviceCreate) -> DeviceResponse:

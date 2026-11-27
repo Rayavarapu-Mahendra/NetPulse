@@ -28,7 +28,7 @@ def test_endpoints_and_offline_alert(client: TestClient) -> None:
     assert client.post("/devices", json=device).status_code == 201
     assert client.post("/devices", json=device).status_code == 409
     assert len(client.get("/devices").json()) == 1
-    assert client.get("/devices/RTR-101").json() == device
+    assert client.get("/devices/RTR-101").json() == {**device, "location": None}
     assert client.get("/devices/missing").status_code == 404
     assert client.patch("/devices/missing/status", json={"status": "offline"}).status_code == 404
     for _ in range(2):
