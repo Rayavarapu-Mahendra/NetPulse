@@ -1,1 +1,1 @@
-"""SQLAlchemy database package."""
+"""Database integrations for NetPulse."""

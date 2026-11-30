@@ -37,8 +37,6 @@ def alert_from_document(document: dict[str, Any]) -> AlertResponse:
 
 
 def ensure_indexes(db: Database) -> None:
-    db[DEVICES_COLLECTION].create_index(
-        [("device_id", ASCENDING)], unique=True
-    )
+    db[DEVICES_COLLECTION].create_index([("device_id", ASCENDING)], unique=True)
     db[ALERTS_COLLECTION].create_index([("device_id", ASCENDING)])
     db[ALERTS_COLLECTION].create_index([("timestamp", ASCENDING)])

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Alert as AlertORM
 from app.db.models import Device as DeviceORM
 from app.models import AlertResponse, DeviceCreate, DeviceResponse
+from app.services.device_service import DeviceAlreadyExistsError
 
 
 class MySqlDeviceRepository:
@@ -27,8 +28,6 @@ class MySqlDeviceRepository:
             self.session.commit()
         except IntegrityError as error:
             self.session.rollback()
-            from app.services.device_service import DeviceAlreadyExistsError
-
             raise DeviceAlreadyExistsError(device.device_id) from error
         self.session.refresh(row)
         return self._device_response(row)
@@ -57,12 +56,9 @@ class MySqlDeviceRepository:
         return self._device_response(row)
 
     def save_alert(self, alert: AlertResponse) -> None:
-        row = AlertORM(
-            device_id=alert.device_id,
-            message=alert.message,
-            timestamp=alert.timestamp,
+        self.session.add(
+            AlertORM(device_id=alert.device_id, message=alert.message, timestamp=alert.timestamp)
         )
-        self.session.add(row)
         try:
             self.session.commit()
         except IntegrityError:

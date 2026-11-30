@@ -14,59 +14,61 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000/docs for Swagger UI or http://127.0.0.1:8000/openapi.json for the generated API schema. FastAPI generates that schema from the route definitions and Pydantic models. The health endpoint returns `{"status":"ok"}`.
+# NetPulse
 
-## Try an alert
+NetPulse is a network-device monitoring capstone: a FastAPI API and React + Vite dashboard with in-memory, MySQL, and MongoDB storage options. It records an alert for an online-to-offline transition; it does not ping real devices.
 
-In Swagger, use `POST /devices` with:
+## Backend
 
-```json
-{
-  "device_id": "RTR-101",
-  "name": "Branch Router",
-  "device_type": "router",
-  "ip_address": "192.168.10.1",
-  "status": "online"
-}
-```
-
-Expect 201. Use `PATCH /devices/{device_id}/status` with `RTR-101` and `{"status":"offline"}` twice; each returns 200. `GET /alerts` contains exactly one alert. Registering the same ID again returns 409. Restart the server for a clean run, or choose another ID.
-
-## Tests and architecture
+From the project root, create and activate a virtual environment, then install dependencies:
 
 ```bash
-python -m pytest -q
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-The routes validate HTTP input and translate service errors into HTTP responses. The service enforces device rules and detects online-to-offline transitions. The repository owns device and alert storage; the event creates the UTC-stamped offline alert through the repository. These modules form one deployable modular monolith, not separate services.
+Set `NETPULSE_STORAGE` to `memory`, `mysql`, or `mongodb`. It defaults to `memory`, which does not require a database. Copy `.env.example` to `.env` and configure the selected database before choosing a persistent backend. Start the API with:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Swagger UI is at http://127.0.0.1:8000/docs. FastAPI generates `/openapi.json` from the route definitions and Pydantic request/response models.
 
 ## MySQL and Alembic
 
-Copy `.env.example` to `.env`, provide MySQL credentials, create `netpulse_db`, and set `NETPULSE_STORAGE=mysql`. Install dependencies and apply migrations:
+Create the `netpulse_db` database, configure MySQL credentials in `.env`, and set `NETPULSE_STORAGE=mysql`. Apply and inspect migrations:
 
 ```bash
-python -m pip install -r requirements.txt
 alembic upgrade head
 alembic current
 ```
 
-The included initial migration creates `devices` and `alerts`; `0002_add_device_location.py` demonstrates schema evolution. Apply or reverse the evolution with:
-
-```bash
-alembic upgrade head
-alembic downgrade -1
-alembic upgrade head
-```
-
-The migration environment reads `DATABASE_URL` from `.env` and discovers ORM metadata from `app/db/models.py`. `MySqlDeviceRepository` implements the same repository methods as the in-memory repository, so `DeviceService` and event behavior remain unchanged.
+The initial migration creates devices and alerts. The next migration adds the optional `location` field; reverse or reapply it with `alembic downgrade -1` and `alembic upgrade head`.
 
 ## MongoDB
 
-Set `NETPULSE_STORAGE=mongodb` in `.env` and configure `MONGODB_URI`, `MONGODB_DB_NAME`, `DEVICES_COLLECTION`, and `ALERTS_COLLECTION`. On startup, NetPulse creates the collections and idempotently ensures a unique `device_id` index for devices plus `device_id` and `timestamp` lookup indexes for alerts. The MongoDB client is closed during application shutdown.
-
-Verify the collections and unique device index with:
+Configure `MONGODB_URI` and `MONGODB_DB_NAME` in `.env`, then set `NETPULSE_STORAGE=mongodb`. Startup creates the configured collections and ensures a unique `device_id` index plus alert lookup indexes. Verify them with:
 
 ```bash
 python -c "from app.config import DEVICES_COLLECTION; from app.db.mongo import get_mongo_db; from app.db.collections import ensure_indexes; db = get_mongo_db(); ensure_indexes(db); print(db.list_collection_names(), db[DEVICES_COLLECTION].index_information())"
 ```
 
-`MongoDeviceRepository` implements the same repository contract as the in-memory and MySQL repositories. Device documents missing the optional `location` field remain readable as `location: null`.
+## Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The dashboard runs at http://localhost:5173 and reads `VITE_API_BASE_URL` from `frontend/.env` (see `frontend/.env.example`). FastAPI allows the Vite origin through CORS.
+
+## Tests and architecture
+
+Run the backend tests with `python -m pytest -q` from the project root. Service tests use fresh in-memory repositories; Mongo serialization, index declarations, and duplicate handling are tested without a running database. MySQL and MongoDB persistence require their respective local services.
+
+Routes translate HTTP requests and service errors. The service owns business rules and offline-transition detection. Repositories own storage operations, and events write UTC-stamped alerts through the repository. The frontend keeps HTTP calls centralized in `frontend/src/api/` and follows the API models in `app/models.py`.

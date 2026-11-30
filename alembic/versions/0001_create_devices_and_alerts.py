@@ -24,7 +24,6 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("device_id"),
     )
     op.create_index("ix_devices_device_id", "devices", ["device_id"], unique=True)
     op.create_table(

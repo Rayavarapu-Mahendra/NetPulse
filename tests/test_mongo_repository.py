@@ -19,9 +19,7 @@ class RecordingCollection:
     def __init__(self) -> None:
         self.indexes: list[tuple[list[tuple[str, int]], dict[str, object]]] = []
 
-    def create_index(
-        self, keys: list[tuple[str, int]], **options: object
-    ) -> None:
+    def create_index(self, keys: list[tuple[str, int]], **options: object) -> None:
         self.indexes.append((keys, options))
 
 
@@ -75,19 +73,15 @@ def test_device_serialization_includes_optional_location() -> None:
 
 def test_alert_serialization_preserves_utc_timestamp() -> None:
     timestamp = datetime.now(timezone.utc)
-    alert = AlertResponse(
-        device_id="RTR-101", message="went offline", timestamp=timestamp
-    )
+    alert = AlertResponse(device_id="RTR-101", message="went offline", timestamp=timestamp)
     assert alert_from_document(alert_to_document(alert)).timestamp == timestamp
 
 
 def test_index_initialization_declares_unique_device_id_and_alert_lookups() -> None:
     db = RecordingDatabase()
     ensure_indexes(db)  # type: ignore[arg-type]
-    devices = db["devices"].indexes
-    alerts = db["alerts"].indexes
-    assert devices == [([("device_id", 1)], {"unique": True})]
-    assert alerts == [([("device_id", 1)], {}), ([("timestamp", 1)], {})]
+    assert db["devices"].indexes == [([("device_id", 1)], {"unique": True})]
+    assert db["alerts"].indexes == [([("device_id", 1)], {}), ([ ("timestamp", 1)], {})]
 
 
 def test_duplicate_device_key_becomes_service_error() -> None:
