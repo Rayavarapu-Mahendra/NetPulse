@@ -72,3 +72,7 @@ The dashboard runs at http://localhost:5173 and reads `VITE_API_BASE_URL` from `
 Run the backend tests with `python -m pytest -q` from the project root. Service tests use fresh in-memory repositories; Mongo serialization, index declarations, and duplicate handling are tested without a running database. MySQL and MongoDB persistence require their respective local services.
 
 Routes translate HTTP requests and service errors. The service owns business rules and offline-transition detection. Repositories own storage operations, and events write UTC-stamped alerts through the repository. The frontend keeps HTTP calls centralized in `frontend/src/api/` and follows the API models in `app/models.py`.
+
+## Async SQLAlchemy Lab
+
+The standalone async FastAPI and SQLAlchemy 2.0 workbook uses its own SQLite/MySQL schema and does not change the main API. See [`docs/fastapi_sqlalchemy_lab.md`](docs/fastapi_sqlalchemy_lab.md) for setup, MySQL provisioning, API exercises, and test instructions. Run its integration suite with `python -m pytest test_fastapi_sqlalchemy.py -v`.
