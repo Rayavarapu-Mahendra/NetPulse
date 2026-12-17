@@ -3,11 +3,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.config import NETPULSE_STORAGE
 from app.db.collections import ensure_indexes
 from app.db.mongo import close_mongo_client, get_mongo_db
 from app.routes.devices import router
+from app.routes.observability import router as observability_router
 
 
 @asynccontextmanager
@@ -35,3 +37,5 @@ app.add_middleware(
 	allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(observability_router)
+Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)

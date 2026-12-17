@@ -93,6 +93,42 @@ minikube service netpulse-frontend -n netpulse
 
 The manifests deploy the actual NetPulse API, dashboard, and MongoDB; this repository does not include a Cisco SNMP poller or PostgreSQL backend. Remove the Kubernetes deployment with `kubectl delete namespace netpulse`.
 
+## Prometheus and Grafana
+
+The API exposes Prometheus HTTP request counts, grouped status codes, and latency histograms at `/metrics`. Start the full local stack with:
+
+```bash
+docker compose up --build -d
+```
+
+Open Prometheus at http://localhost:9090 and Grafana at http://localhost:3000. Grafana is provisioned with the Prometheus data source and a NetPulse dashboard. The lab login is `admin` / `netpulse-lab`; set `GRAFANA_ADMIN_PASSWORD` in the environment before starting the stack to override it. These monitoring ports bind to localhost.
+
+Useful PromQL queries:
+
+```promql
+sum by (handler, status) (rate(http_requests_total{job="netpulse-backend"}[5m]))
+histogram_quantile(0.95, sum by (le, handler) (rate(http_request_duration_seconds_bucket{job="netpulse-backend"}[5m])))
+up{job="netpulse-backend"}
+sum(rate(http_requests_total{job="netpulse-backend", status="5xx"}[5m]))
+```
+
+Compose enables the lab-only `/simulate-error` endpoint for fault drills. Trigger a 500 with `curl http://localhost:8000/simulate-error`, then inspect its rate in Grafana and Prometheus alerts. The endpoint returns 404 by default and is disabled in Kubernetes.
+
+For Kubernetes, install kube-prometheus-stack and apply the scrape and alert resources after deploying NetPulse:
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+kubectl create namespace monitoring
+export GRAFANA_ADMIN_PASSWORD='choose-a-strong-lab-password'
+helm install netpulse-mon prometheus-community/kube-prometheus-stack -n monitoring -f monitoring/values.yaml --set-string grafana.adminPassword="$GRAFANA_ADMIN_PASSWORD"
+kubectl apply -f k8s/06-servicemonitor.yaml
+kubectl apply -f k8s/07-alert-rules.yaml
+kubectl -n monitoring port-forward svc/netpulse-mon-kube-prometheus-stack-prometheus 9090:9090
+```
+
+In another terminal, open Grafana with `kubectl -n monitoring port-forward svc/netpulse-mon-grafana 3000:80`. The ServiceMonitor and PrometheusRule select the `netpulse-mon` Helm release. Remove the stack with `helm uninstall netpulse-mon -n monitoring` and `kubectl delete namespace monitoring`.
+
 ## Tests and architecture
 
 Run the backend tests with `python -m pytest -q` from the project root. Service tests use fresh in-memory repositories; Mongo serialization, index declarations, and duplicate handling are tested without a running database. MySQL and MongoDB persistence require their respective local services.

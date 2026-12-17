@@ -10,5 +10,6 @@ metadata:
   namespace: netpulse
 data:
   NETPULSE_STORAGE: mongodb
+  NETPULSE_ENABLE_FAULT_INJECTION: "false"
   MONGODB_URI: mongodb://netpulse-mongodb:27017
   MONGODB_DB_NAME: netpulse_db

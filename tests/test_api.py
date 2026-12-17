@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.repositories.device_repository import InMemoryDeviceRepository
 from app.routes.devices import get_device_service
+from app.routes import observability
 from app.services.device_service import DeviceService
 
 
@@ -38,6 +39,25 @@ def test_endpoints_and_offline_alert(client: TestClient) -> None:
     alerts = client.get("/alerts").json()
     assert len(alerts) == 1
     assert alerts[0]["device_id"] == "RTR-101"
+
+
+def test_metrics_endpoint_exposes_http_request_metrics(client: TestClient) -> None:
+    client.get("/health")
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "http_requests_total" in response.text
+
+
+def test_fault_injection_is_disabled_unless_explicitly_enabled(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(observability, "NETPULSE_ENABLE_FAULT_INJECTION", False)
+    assert client.get("/simulate-error").status_code == 404
+
+    monkeypatch.setattr(observability, "NETPULSE_ENABLE_FAULT_INJECTION", True)
+    assert client.get("/simulate-error").status_code == 500
 
 
 @pytest.mark.parametrize(

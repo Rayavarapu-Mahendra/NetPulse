@@ -1,0 +1,19 @@
+groups:
+  - name: netpulse.rules
+    rules:
+      - alert: NetPulseBackendDown
+        expr: up{job="netpulse-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: NetPulse backend is down
+          description: Prometheus cannot scrape the NetPulse backend metrics endpoint.
+      - alert: NetPulseHigh5xxErrorRate
+        expr: sum(rate(http_requests_total{job="netpulse-backend", status="5xx"}[5m])) > 0.1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: NetPulse backend has an elevated 5xx rate
+          description: The backend is returning more than 0.1 server errors per second.
