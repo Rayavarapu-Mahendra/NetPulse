@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: netpulse
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: netpulse-config
+  namespace: netpulse
+data:
+  NETPULSE_STORAGE: mongodb
+  MONGODB_URI: mongodb://netpulse-mongodb:27017
+  MONGODB_DB_NAME: netpulse_db

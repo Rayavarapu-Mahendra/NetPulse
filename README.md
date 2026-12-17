@@ -67,6 +67,32 @@ npm run dev
 
 The dashboard runs at http://localhost:5173 and reads `VITE_API_BASE_URL` from `frontend/.env` (see `frontend/.env.example`). FastAPI allows the Vite origin through CORS.
 
+## Docker Compose
+
+Docker Compose runs the API, React dashboard, and MongoDB with persistent storage. From the project root:
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:8080. The API is also available at http://localhost:8000/docs. Check startup with `docker compose ps` and `docker compose logs -f`. Stop the stack with `docker compose down`; the MongoDB volume remains. Use `docker compose down -v` only when you also want to delete its stored data.
+
+## Kubernetes
+
+Build the images, start a local cluster, and load the images into Minikube:
+
+```bash
+docker compose build
+minikube start --driver=docker
+minikube image load netpulse-backend:v1
+minikube image load netpulse-frontend:v1
+kubectl apply -f k8s/
+kubectl get pods -n netpulse -w
+minikube service netpulse-frontend -n netpulse
+```
+
+The manifests deploy the actual NetPulse API, dashboard, and MongoDB; this repository does not include a Cisco SNMP poller or PostgreSQL backend. Remove the Kubernetes deployment with `kubectl delete namespace netpulse`.
+
 ## Tests and architecture
 
 Run the backend tests with `python -m pytest -q` from the project root. Service tests use fresh in-memory repositories; Mongo serialization, index declarations, and duplicate handling are tested without a running database. MySQL and MongoDB persistence require their respective local services.
